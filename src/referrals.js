@@ -18,6 +18,7 @@ const BASE = 'https://diamonds.dotrino.com/';
 const LS_REF = 'diamonds_referrals';       // cache: pubkeys que abrieron MI link (invitador)
 const LS_CONSUMED = 'diamonds_consumed';   // cache: pubkeys de links que YO abrí (consumidor)
 const LS_REPORTED = 'diamonds_invited_by'; // (legacy) invitadores ya reportados → migra a consumed
+const LS_PENDING = 'diamonds_report_pending'; // invitadores a los que todavía no les salió el aviso
 
 // Recompensa en estrellas-bonus (cuentan para desbloquear mundos):
 //  - invitar (que abran tu link) premia más, porque difunde el juego.
@@ -63,7 +64,7 @@ function addReferral (pk) {
   if (!pk || _set.has(pk)) return;
   _set.add(pk);
   saveSet();
-  saveDoc(REFERRALS_THREAD, [..._set]).catch(() => {});
+  syncReferrals();
   emit();
 }
 
@@ -76,7 +77,7 @@ function addConsumed (pk) {
   if (!pk || _consumed.has(pk)) return false;
   _consumed.add(pk);
   saveConsumed();
-  saveDoc(CONSUMED_THREAD, [..._consumed]).catch(() => {});
+  syncConsumed();
   emit();
   return true;
 }
@@ -107,29 +108,73 @@ export async function inviteLink () {
 }
 
 /**
+ * Junta un conjunto local con su hilo del almacén y guarda la UNIÓN en los dos (best-effort).
+ * Escribir sin leer antes borraría lo que ya había en el almacén y este navegador aún no tiene.
+ * @param {string} thread
+ * @param {() => Set<string>} current el conjunto vigente: loadLocal() lo reemplaza, así que se lee tras la espera
+ * @param {() => void} save guarda el conjunto en localStorage
+ * @returns {Promise<void>}
+ */
+async function mergeRemoteSet (thread, current, save) {
+  try {
+    const doc = await loadDoc(thread);
+    const remote = new Set(Array.isArray(doc) ? doc : []);
+    const set = current();
+    let changed = false;
+    for (const pk of remote) if (!set.has(pk)) { set.add(pk); changed = true; }
+    if (changed) { save(); emit(); }
+    if (set.size > remote.size) await saveDoc(thread, [...set]);
+  } catch (e) { console.warn('[diamonds] could not sync', thread, e); }
+}
+// En fila: dos escrituras a la vez sobre un hilo se pisan.
+let _syncing = Promise.resolve();
+function syncReferrals () { _syncing = _syncing.then(() => mergeRemoteSet(REFERRALS_THREAD, () => _set, saveSet)); }
+function syncConsumed () { _syncing = _syncing.then(() => mergeRemoteSet(CONSUMED_THREAD, () => _consumed, saveConsumed)); }
+
+/** @returns {string[]} */
+function pendingReports () {
+  try { const a = JSON.parse(localStorage.getItem(LS_PENDING) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
+}
+/** @param {string[]} list */
+function savePending (list) { try { localStorage.setItem(LS_PENDING, JSON.stringify(list)); } catch {} }
+
+async function sendPending () {
+  for (const toPubkey of pendingReports()) {
+    try {
+      await ensureConnected();
+      // Sin identificarse el aviso saldría sin remitente y el invitador no podría contarlo.
+      if (!getMyPublickey()) return;
+      await receipts().report({ toPubkey, kind: 'referral', url: BASE });
+      savePending(pendingReports().filter(pk => pk !== toPubkey));
+    } catch (e) { console.warn('[diamonds] invite notice not sent, will retry:', e); }
+  }
+}
+let _flushing = Promise.resolve();
+/** Manda los avisos a invitadores que no salieron. @returns {Promise<void>} */
+function flushReports () { _flushing = _flushing.then(sendPending); return _flushing; }
+
+let _retrying = false;
+function retryWhenBack () {
+  if (_retrying) return;
+  _retrying = true;
+  getProxyClient().on('token', () => { flushReports().catch(() => {}); });
+  window.addEventListener('online', () => { flushReports().catch(() => {}); });
+}
+
+/**
  * Lado AUTOR: cargar el set (local + store), escuchar acuses entrantes. Idempotente.
  */
 export async function startReferrals () {
   loadLocal();
   emit();
-  await ensureConnected();
+  // Se escucha ANTES de conectar: el proxio entrega la cola nada más identificarse, y lo que
+  // llega sin nadie escuchando se da por recibido y se pierde.
   receipts().start();
-  try {
-    const remote = await loadDoc(REFERRALS_THREAD);
-    if (Array.isArray(remote)) {
-      let ch = false;
-      for (const pk of remote) if (!_set.has(pk)) { _set.add(pk); ch = true; }
-      if (ch) { saveSet(); emit(); }
-    }
-  } catch {}
-  try {
-    const rc = await loadDoc(CONSUMED_THREAD);
-    if (Array.isArray(rc)) {
-      let ch = false;
-      for (const pk of rc) if (!_consumed.has(pk)) { _consumed.add(pk); ch = true; }
-      if (ch) { saveConsumed(); emit(); }
-    }
-  } catch {}
+  syncReferrals();
+  syncConsumed();
+  retryWhenBack();
+  await ensureConnected();
+  await flushReports();
 }
 
 /**
@@ -149,6 +194,8 @@ export async function handleInviteHash () {
   if (_consumed.has(inviter)) return;     // ya consumido: no recuenta ni re-reporta
   // 1) Beneficio del consumidor: cuenta local (no necesita red).
   addConsumed(inviter);
-  // 2) Avisar al invitador (best-effort; aunque falle, el consumo ya contó).
-  try { await ensureConnected(); await receipts().report({ toPubkey: inviter, kind: 'referral', url: BASE }); } catch {}
+  // 2) Avisar al invitador: queda apuntado hasta que el aviso salga (sin red se reintenta).
+  savePending([...new Set([...pendingReports(), inviter])]);
+  retryWhenBack();
+  await flushReports();
 }

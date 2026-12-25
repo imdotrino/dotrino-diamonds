@@ -135,7 +135,10 @@ export const PROGRESS_THREAD = 'diamonds.progress';
 export const REFERRALS_THREAD = 'diamonds.referrals';   // pubkeys que abrieron MI link (invitador)
 export const CONSUMED_THREAD = 'diamonds.consumed';     // pubkeys de links que YO abrí (consumidor)
 
-/** El almacén del ecosistema ya atado al perfil, para el punto del respaldo del topbar (null si no abrió). */
+/**
+ * El almacén del ecosistema ya atado al perfil, para el punto del respaldo del topbar (null si no abrió).
+ * @returns {Promise<import('@dotrino/store').Store | null>}
+ */
 export async function storeHandle () {
   const b = await getBackend();
   if (b.kind !== 'store') return null;

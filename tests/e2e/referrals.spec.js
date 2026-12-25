@@ -50,6 +50,8 @@ test('consumir #i= de otro suma estrellas-bonus', async ({ page }) => {
   expect(bonus).toBe(1)
   // El hash se limpió.
   expect(await page.evaluate(() => location.hash)).toBe('')
+  // El aviso no puede salir (firma de mentira): queda apuntado para reintentarlo.
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('diamonds_report_pending')))).toEqual(['PKOTHER'])
 
   // Reprocesar el mismo link no recuenta (dedup por contacto, misma sesión).
   const still = await page.evaluate(async (tok) => {

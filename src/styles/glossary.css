@@ -7,6 +7,7 @@
 .gloss-close:active { background: rgba(148,163,184,.28); }
 .gloss-body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px calc(env(safe-area-inset-bottom) + 24px); }
 .gloss-sec { margin-top: 18px; }
+.gloss-version { margin-top: 18px; font-size: 12px; text-align: center; opacity: .6; }
 .gloss-sec:first-child { margin-top: 4px; }
 .gloss-sec > h3 { font-size: clamp(13px, 2vh, 16px); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #22d3ee; margin-bottom: 8px; }
 .gloss-item { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid rgba(148,163,184,.08); }

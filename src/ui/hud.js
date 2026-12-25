@@ -5,6 +5,7 @@ import { S, def as currentDef } from '../state.js';
 import { tr, getLang } from '../i18n.js';
 import { renderMap } from './map.js';
 
+/** Repinta el marcador del nivel. @returns {void} */
 export function updateHUD () {
   const def = currentDef();
   $('hudLevel').textContent = def.w + '·' + def.em;
@@ -22,6 +23,7 @@ export function showCombo (n) {
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
 }
 
+/** Pone los textos de la UI en el idioma activo. @returns {void} */
 export function applyLang () {
   const LANG = getLang();
   document.documentElement.lang = LANG;

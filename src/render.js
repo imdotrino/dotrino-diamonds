@@ -6,6 +6,7 @@ import { drawFx } from './fx.js';
 
 /** @typedef {import('./types.js').Gem} Gem */
 
+/** Ajusta el canvas al hueco disponible y recalcula S.cell. @returns {void} */
 export function measure () {
   const { cv } = canvas();
   const wrap = cv.parentElement;
@@ -21,6 +22,7 @@ export function measure () {
   S.cell = (side * S.dpr) / N;
 }
 
+/** Dibuja el tablero, las gemas y los efectos. @returns {void} */
 export function draw () {
   const { ctx, cv } = canvas(), cell = S.cell;
   ctx.clearRect(0, 0, cv.width, cv.height);

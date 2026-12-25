@@ -1,7 +1,11 @@
-const CACHE = 'diamonds-v21';
+// El JS y el CSS llevan hash en el nombre y no se conocen aquí: el build (vite.config.js) rellena
+// esta lista. Sin ella la primera visita no los guardaba y la app no abría sin conexión.
+const BUILD = [/* build-assets */];
+const CACHE = 'diamonds-v22';
 // El timbre de Web Push del pilar (@dotrino/proxy-client): sin esto el push no despierta a nadie.
 importScripts('./dotrino-push-sw.js');
 const ASSETS = [
+  ...BUILD,
   './',
   './index.html',
   './manifest.webmanifest',
@@ -29,9 +33,9 @@ self.addEventListener('fetch', e => {
 
   // La navegación (el HTML) va network-first: así los cambios desplegados se ven
   // de inmediato y solo se cae a la caché si no hay red (offline).
-  const esNavegacion = e.request.mode === 'navigate' ||
+  const isNavigation = e.request.mode === 'navigate' ||
     (e.request.destination === 'document');
-  if (esNavegacion) {
+  if (isNavigation) {
     e.respondWith(
       fetch(e.request).then(res => {
         const copy = res.clone();
@@ -44,7 +48,8 @@ self.addEventListener('fetch', e => {
 
   // El resto (iconos, manifest): cache-first con refresco en segundo plano.
   e.respondWith(
-    caches.match(e.request).then(cached => {
+    // ignoreVary: lo precacheado se pidió sin `Origin` y los módulos se piden con él.
+    caches.match(e.request, { ignoreVary: true }).then(cached => {
       const network = fetch(e.request).then(res => {
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});

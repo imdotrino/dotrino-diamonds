@@ -78,6 +78,7 @@ async function trySwap (a, b) {
   finishIfDone();
 }
 
+/** Engancha los toques del tablero al canvas (tras fijar S.cv). @returns {void} */
 export function registerInput () {
   const { cv } = canvas();
   cv.addEventListener('pointerdown', e => {

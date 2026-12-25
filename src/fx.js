@@ -68,6 +68,7 @@ export function spawnRing (r, c, radius, color) {
   S.fx.push({ kind: 'ring', x: cellCenterX(c), y: cellCenterY(r), r: radius, color, t: 0, dur: 320 });
 }
 
+/** Dibuja los efectos en curso sobre el canvas. @returns {void} */
 export function drawFx () {
   const { ctx } = canvas(), cell = S.cell;
   for (const p of S.fx) {

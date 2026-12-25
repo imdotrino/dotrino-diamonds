@@ -3,7 +3,7 @@
 import { $ } from '../dom.js';
 import { S, prog } from '../state.js';
 import { LEVELS_PER_WORLD, worldOfLevel, worldInfo, reqWorld, reqLevel, worldFeature } from '../config.js';
-import { totalStars } from '../progress.js';
+import { isUnlocked, totalStars } from '../progress.js';
 import { tr } from '../i18n.js';
 import { startLevel } from '../levels.js';
 
@@ -19,11 +19,13 @@ export function showView (v) {
   $('btnGlossary').style.display = v === 'map' ? '' : 'none';
 }
 
+/** Cierra la pantalla de fin y vuelve al mapa. @returns {void} */
 export function goToMap () { $('endModal').classList.remove('open'); showView('map'); renderMap(); }
 
 // --- Mapa navegable (pan) ---
 const SVGNS = 'http://www.w3.org/2000/svg';
 
+/** Reconstruye el mapa y lo centra en el nivel actual. @returns {void} */
 export function renderMap () {
   const vp = $('mapViewport'), canvasEl = $('mapWorld'), svg = $('mapSvg');
   const p = prog();
@@ -47,8 +49,7 @@ export function renderMap () {
     for (let k = 1; k <= LEVELS_PER_WORLD; k++) {
       const n = (w - 1) * LEVELS_PER_WORLD + k;
       const req = reqLevel(n);
-      const unlocked = n <= p.max && tot >= req;
-      S.mapStops.push({ type: 'level', w, k, n, req, unlocked, isCurrent: n === p.max, x: 0, y: 0 });
+      S.mapStops.push({ type: 'level', w, k, n, req, unlocked: isUnlocked(n, tot), isCurrent: n === p.max, x: 0, y: 0 });
     }
   }
 

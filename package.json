@@ -12,6 +12,7 @@
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
+    "@dotrino/compat": "0.5.1",
     "@dotrino/identity": "0.143.1",
     "@dotrino/install": "0.3.3",
     "@dotrino/nav": "0.3.0",
@@ -29,7 +30,7 @@
     "@dotrino/prerender": "0.1.0",
     "@playwright/test": "^1.49.0",
     "typescript": "5.9.3",
-    "vite": "^7.3.1"
+    "vite": "7.3.8"
   },
   "dotrino": {
     "site": "diamonds"

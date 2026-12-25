@@ -222,6 +222,7 @@ export async function collapse (opts) {
 // Sin movimientos posibles: estallan los diamantes estándar; los especiales
 // mantienen su posición. Se rellena por gravedad (con diagonal) alrededor de
 // ellos y se resuelven las cascadas. Se repite hasta que vuelva a haber jugada.
+/** @returns {Promise<void>} */
 export async function recover () {
   const grid = S.grid;
   S.status = 'busy';

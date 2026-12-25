@@ -41,7 +41,7 @@ async function identifyWithVault (c) {
       sealing: identitySealing(id, { app: 'diamonds' }),
     });
     // El sobre lo arma el pilar (`identifyAs`), con su destinatario.
-    await c.identifyAs({ publickey, sign: (/** @type {any} */ d) => id.signData(d) });
+    await c.identifyAs({ publickey, sign: (/** @type {unknown} */ d) => id.signData(d) });
     myPublickey = publickey;
   } catch (e) {
     console.warn('identify (vault) failed:', e);
@@ -62,8 +62,9 @@ function setupHandlers (c) {
  */
 export function ensureConnected () {
   const c = getProxyClient();
-  if (c.isConnected) return Promise.resolve(c);
+  // `connecting` va primero: con el socket ya abierto pero sin identificar no se puede sellar.
   if (connecting) return connecting;
+  if (c.isConnected) return myPublickey ? Promise.resolve(c) : identifyWithVault(c).then(() => c);
   setupHandlers(c);
   connecting = c.connect()
     .then(async () => { await identifyWithVault(c); return c; })

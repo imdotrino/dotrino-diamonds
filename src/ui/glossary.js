@@ -1,6 +1,7 @@
 // Glosario / guía del juego: iconos SVG generados (gemas, glifos de poder,
 // mini-diagramas de área) y construcción del contenido. Verbatim del original.
 import { $ } from '../dom.js';
+import { MINE } from '../compat.js';
 import { S } from '../state.js';
 import { COLORS } from '../config.js';
 import { tr } from '../i18n.js';
@@ -127,9 +128,12 @@ function buildGlossary () {
   h += item(svgGrid(allG(), '#a5f3fc'), tr('gC7T'), tr('gC7D'), '');
   h += '</div>';
 
+  h += '<p class="gloss-version" data-testid="app-version">Diamonds v' + MINE.version + ' · ' + tr('protocol') + ' ' + MINE.protocol + '</p>';
+
   $('glossaryBody').innerHTML = h;
 }
 
+/** Abre la guía del juego (la construye si hace falta). @returns {void} */
 export function openGlossary () {
   if (!S.glossaryReady) { buildGlossary(); S.glossaryReady = true; }
   $('modalGlossary').classList.add('open');

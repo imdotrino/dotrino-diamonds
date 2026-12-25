@@ -23,5 +23,7 @@ const controller = createNotifications({
   push: provider,
 });
 
+/** @returns {import('@dotrino/notifications').NotificationsController} */
 export function getNotificationsController () { return controller; }
+/** Renueva la suscripción de Web Push si está activada. @returns {Promise<void>} */
 export function ensurePushSubscribed () { return provider.ensureSubscribed ? provider.ensureSubscribed() : Promise.resolve(); }

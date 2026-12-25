@@ -12,6 +12,7 @@ export function loadProgress () {
   try { const d = JSON.parse(/** @type {string} */ (localStorage.getItem(PROG_KEY))); if (d && d.stars) return { max: d.max || 1, stars: d.stars || {} }; } catch {}
   return { max: 1, stars: {} };
 }
+/** Guarda S.prog en localStorage y, por detrás, en el almacén. @returns {void} */
 export function saveProgress () {
   try { localStorage.setItem(PROG_KEY, JSON.stringify(S.prog)); } catch {}
   saveDoc(PROGRESS_THREAD, S.prog).catch(() => {});   // respaldo durable best-effort
@@ -46,5 +47,9 @@ export function totalStars () {
   return s + referralBonusStars() + consumedBonusStars();
 }
 // Un nivel es jugable si llegó la progresión y se reúnen las estrellas.
-/** @param {number} n @returns {boolean} */
-export function isUnlocked (n) { return n <= prog().max && totalStars() >= reqLevel(n); }
+/**
+ * @param {number} n
+ * @param {number} [total] estrellas totales, si ya están calculadas (el mapa pregunta por muchos niveles)
+ * @returns {boolean}
+ */
+export function isUnlocked (n, total = totalStars()) { return n <= prog().max && total >= reqLevel(n); }

@@ -43,7 +43,7 @@ export function startLevel (n) {
   updateHUD();
 }
 
-// Continúa el tablero actual sin límite de movimientos (modo libre).
+/** Continúa el tablero actual sin límite de movimientos (modo libre). @returns {Promise<void>} */
 export async function enterEndless () {
   $('endModal').classList.remove('open');
   S.endless = true;
@@ -76,6 +76,7 @@ export function toast (txt, ms = 1800) {
   toastTimer = setTimeout(() => { el.style.opacity = '0'; }, ms);
 }
 
+/** Comparte el nivel recién superado; sin Web Share, copia el texto. @returns {Promise<void>} */
 export async function shareLevel () {
   if (!S.endShare) return;
   const url = 'https://diamonds.dotrino.com/';
@@ -94,6 +95,7 @@ export async function shareLevel () {
   }
 }
 
+/** Guarda las estrellas del nivel y abre la pantalla de fin (superado). @returns {void} */
 export function levelCompleted () {
   const def = currentDef(), p = prog();
   const e = starsEarned();
@@ -110,6 +112,7 @@ export function levelCompleted () {
   $('endModal').classList.add('open');
   endChime();
 }
+/** Abre la pantalla de fin (sin movimientos). @returns {void} */
 export function levelFailed () {
   const def = currentDef();
   $('endTitle').textContent = tr('noMoves');
@@ -123,6 +126,7 @@ export function levelFailed () {
   $('endModal').classList.add('open');
   beep(300, 0.25, 0.35);
 }
+/** Abre la pantalla de fin si la partida ya terminó. @returns {void} */
 export function finishIfDone () {
   const r = checkResult();
   if (r === 'win') levelCompleted();
